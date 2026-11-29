@@ -63,13 +63,13 @@ def test_heartland_login_verifies_authenticated_client_url_not_welcome_text():
     login_fn = _async_function_source(RUNNER_SOURCE, "_heartland_login")
 
     assert runner._heartland_client_page_kind(
-        "https://www.heartlandpayroll.com/Clients/General/Summary"
+        "https://app.auris.io/payroll/Clients/General/Summary"
     ) == "client_home"
     assert runner._heartland_client_page_kind(
-        "https://www.heartlandpayroll.com/Account/MultiAccountSelection"
+        "https://app.auris.io/payroll/Account/MultiAccountSelection"
     ) == "multi_account"
     assert runner._heartland_client_page_kind(
-        "https://www.heartlandpayroll.com/Dashboard/DashboardPartial/MultiClient"
+        "https://app.auris.io/payroll/Dashboard/DashboardPartial/MultiClient"
     ) == "multi_client"
     assert "_wait_for_heartland_client_home(page)" in login_fn
     assert r"text=/\b(?:Welcome|General)\b/i" not in login_fn
@@ -671,6 +671,31 @@ def test_auris_payroll_route_classification(path, expected):
 
 
 def test_auris_navigation_uses_confirmed_report_and_import_routes():
-    assert 'https://app.auris.io/payroll/Reports/CustomReports/CustomReportWriter' in RUNNER_SOURCE
-    assert 'https://app.auris.io/payroll/Payroll/PayrollTimeCardImport/NewTimeCardImport' in RUNNER_SOURCE
+    from app_config import AURIS_LOGIN_URL, AURIS_EMPLOYEE_REPORT_URL, AURIS_TIMECARD_IMPORT_URL
+
+    assert AURIS_LOGIN_URL == "https://app.auris.io/payroll/"
+    assert AURIS_EMPLOYEE_REPORT_URL == "https://app.auris.io/payroll/Reports/CustomReports/CustomReportWriter"
+    assert AURIS_TIMECARD_IMPORT_URL == "https://app.auris.io/payroll/Payroll/PayrollTimeCardImport/NewTimeCardImport"
+    assert 'page.goto(AURIS_LOGIN_URL' in RUNNER_SOURCE
+    assert 'AURIS_EMPLOYEE_REPORT_URL,' in _async_function_source(RUNNER_SOURCE, "_open_employee_id_report_modal")
+    assert 'page.goto(AURIS_TIMECARD_IMPORT_URL' in RUNNER_SOURCE
     assert '"verification code is incorrect"' in RUNNER_SOURCE
+
+
+@pytest.mark.parametrize("url", [
+    "https://app.auris.io/payroll",
+    "https://app.auris.io/payroll/Account/Login",
+    "https://app.auris.io/payroll/Account/Login?next=/payroll/Reports/Viewer",
+    "https://secure.globalpay.com/payroll/Reports/Viewer",
+    "https://www.heartlandpayroll.com/Clients/General/Summary",
+])
+def test_auris_route_classifier_rejects_non_client_routes(url):
+    from app_config import auris_page_kind
+
+    assert auris_page_kind(url) == "unknown"
+
+
+def test_runner_and_tenant_selection_use_shared_auris_classifier():
+    assert "return auris_page_kind(url)" in RUNNER_SOURCE
+    assert 'return auris_page_kind(url) == "client_home"' in MULTI_TENANT_SOURCE
+
