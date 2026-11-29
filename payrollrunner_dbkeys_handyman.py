@@ -1225,7 +1225,7 @@ async def _heartland_login(page: Page, hl_user: str, hl_pass: str, username: str
     Reused by employee Excel download and timecard upload.
     """
     print("🔐 Logging into Heartland...")
-    await page.goto("https://www.heartlandpayroll.com", wait_until="load")
+    await page.goto("https://app.auris.io/payroll/", wait_until="load")
 
     await page.wait_for_selector('input[name="Email Address"]', timeout=60000)
     await page.fill('input[name="Email Address"]', hl_user)
