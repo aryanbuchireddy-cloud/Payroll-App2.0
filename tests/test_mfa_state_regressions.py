@@ -654,3 +654,23 @@ def test_standard_formatter_handles_numeric_blank_employee_cells(monkeypatch):
     out = pd.read_csv(out_path, dtype=str).fillna("")
 
     assert out["Key"].tolist() == ["0001-1234"]
+
+
+@pytest.mark.parametrize("path, expected", [
+    ("/payroll/", "unknown"),
+    ("/payroll/Account/MultiAccountSelection", "multi_account"),
+    ("/payroll/Dashboard/DashboardPartial/MultiClient", "multi_client"),
+    ("/payroll/Clients/General/Summary", "client_home"),
+    ("/payroll/Payroll/PayrollTimeCardImport/NewTimeCardImport", "client_home"),
+    ("/payroll/Reports/CustomReports/CustomReportWriter", "client_home"),
+    ("/payroll/Reports/Viewer#?reportType=AdHocLegalReportOnDemand", "client_home"),
+])
+def test_auris_payroll_route_classification(path, expected):
+    import payrollrunner_dbkeys_handyman as runner
+    assert runner._heartland_client_page_kind("https://app.auris.io" + path) == expected
+
+
+def test_auris_navigation_uses_confirmed_report_and_import_routes():
+    assert 'https://app.auris.io/payroll/Reports/CustomReports/CustomReportWriter' in RUNNER_SOURCE
+    assert 'https://app.auris.io/payroll/Payroll/PayrollTimeCardImport/NewTimeCardImport' in RUNNER_SOURCE
+    assert '"verification code is incorrect"' in RUNNER_SOURCE
