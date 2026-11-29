@@ -20,6 +20,7 @@ This file intentionally does NOT change:
 from __future__ import annotations
 
 import re
+from urllib.parse import urlsplit
 import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, Optional
@@ -619,21 +620,15 @@ async def _screen_seems_like_heartland_home(page: Page) -> bool:
     if _screen_seems_like_mfa(txt) or await _screen_seems_like_selection(page):
         return False
 
-    home_url_clues = [
-        "/dashboard",
-        "/reports/",
-        "/payroll/",
-        "/hr/",
-    ]
-    home_text_clues = [
-        "welcome",
-        "general",
-        "dashboard",
-        "payroll",
-        "reports",
-        "time card",
-    ]
-    return any(c in url for c in home_url_clues) or any(c in txt for c in home_text_clues)
+    parsed = urlsplit(url)
+    path = parsed.path.lower()
+    if parsed.hostname == "app.auris.io":
+        if not path.startswith("/payroll/"):
+            return False
+        path = path[len("/payroll"):]
+    elif parsed.hostname != "www.heartlandpayroll.com":
+        return False
+    return path.startswith(("/clients/general/summary", "/dashboard", "/reports/", "/payroll/", "/hr/"))
 
 
 def _screen_seems_like_mfa(body_text: str) -> bool:
