@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 try:
     import streamlit as st
@@ -48,6 +49,35 @@ def get_secret_or_env(name: str, default: str = "") -> str:
         return value
 
     return default
+
+
+# Auris Payroll routes (native /payroll/ application prefix).
+AURIS_BASE_URL = "https://app.auris.io/payroll"
+AURIS_LOGIN_URL = f"{AURIS_BASE_URL}/"
+AURIS_EMPLOYEE_REPORT_URL = f"{AURIS_BASE_URL}/Reports/CustomReports/CustomReportWriter"
+AURIS_TIMECARD_IMPORT_URL = f"{AURIS_BASE_URL}/Payroll/PayrollTimeCardImport/NewTimeCardImport"
+
+
+def auris_page_kind(url: str) -> str:
+    """Classify native Auris routes without treating the login root as a client."""
+    try:
+        parsed = urlsplit(url or "")
+        if parsed.scheme != "https" or parsed.hostname != "app.auris.io":
+            return "unknown"
+    except ValueError:
+        return "unknown"
+    path = parsed.path.lower().rstrip("/")
+    if path == "/payroll/account/multiaccountselection":
+        return "multi_account"
+    if path == "/payroll/dashboard/dashboardpartial/multiclient":
+        return "multi_client"
+    if path == "/payroll/clients/general/summary" or path.startswith((
+        "/payroll/payroll/",
+        "/payroll/reports/",
+        "/payroll/hr/",
+    )):
+        return "client_home"
+    return "unknown"
 
 
 # Mongo
