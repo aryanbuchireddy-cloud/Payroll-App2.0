@@ -11,7 +11,6 @@ import uuid
 from dotenv import load_dotenv
 from typing import Optional, Tuple, List, Dict, Any
 from multi_tenant_profiles import get_heartland_pick
-from urllib.parse import urlsplit
 from pymongo import MongoClient
 from bson import ObjectId
 import gridfs
@@ -30,6 +29,10 @@ from vision_handyman_agent import BrowserHandymanAgent
 
 
 from app_config import (
+    AURIS_LOGIN_URL,
+    AURIS_EMPLOYEE_REPORT_URL,
+    AURIS_TIMECARD_IMPORT_URL,
+    auris_page_kind,
     MONGO_URI,
     MONGO_DB,
     MONGO_USERS_COLL,
@@ -1159,26 +1162,7 @@ def load_clean_biweekly_table_for_user(csv_path: str, username: str) -> pd.DataF
 
 # ---------- Heartland login + MFA ----------
 def _heartland_client_page_kind(url: str) -> str:
-    parsed = urlsplit(url or "")
-    low = parsed.path.lower()
-    if parsed.hostname == "app.auris.io":
-        if not low.startswith("/payroll/"):
-            return "unknown"
-        low = low[len("/payroll"):]
-    elif parsed.hostname != "www.heartlandpayroll.com":
-        return "unknown"
-    if "/account/multiaccountselection" in low:
-        return "multi_account"
-    if "/dashboard/dashboardpartial/multiclient" in low:
-        return "multi_client"
-    if (
-        "/clients/general/summary" in low
-        or "/payroll/" in low
-        or "/reports/" in low
-        or "/hr/" in low
-    ):
-        return "client_home"
-    return "unknown"
+    return auris_page_kind(url)
 
 
 async def _wait_for_heartland_client_home(page: Page, timeout_sec: int = 90) -> None:
@@ -1233,7 +1217,7 @@ async def _heartland_login(page: Page, hl_user: str, hl_pass: str, username: str
     Reused by employee Excel download and timecard upload.
     """
     print("🔐 Logging into Heartland...")
-    await page.goto("https://app.auris.io/payroll/", wait_until="load")
+    await page.goto(AURIS_LOGIN_URL, wait_until="load")
 
     await page.wait_for_selector('input[name="Email Address"]', timeout=60000)
     await page.fill('input[name="Email Address"]', hl_user)
@@ -1623,7 +1607,7 @@ async def _maybe_select_multi_client(page: Page, username: str) -> None:
 # ---------- Heartland "Employee id" custom report → Excel ----------
 async def _open_employee_id_report_modal(page: Page, portal_username: str):
     await page.goto(
-        "https://app.auris.io/payroll/Reports/CustomReports/CustomReportWriter",
+        AURIS_EMPLOYEE_REPORT_URL,
         wait_until="domcontentloaded",
     )
 
@@ -2802,7 +2786,7 @@ async def upload_to_heartland(page: Page, file_path: str, hl_user: str, hl_pass:
 
     await _heartland_login(page, hl_user, hl_pass, username, flow="payroll", run_id=run_id)
 
-    await page.goto("https://app.auris.io/payroll/Payroll/PayrollTimeCardImport/NewTimeCardImport", wait_until="domcontentloaded")
+    await page.goto(AURIS_TIMECARD_IMPORT_URL, wait_until="domcontentloaded")
     try:
         await page.wait_for_load_state("networkidle", timeout=15000)
     except Exception:
