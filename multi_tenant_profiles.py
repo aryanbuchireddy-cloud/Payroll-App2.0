@@ -20,7 +20,7 @@ This file intentionally does NOT change:
 from __future__ import annotations
 
 import re
-from urllib.parse import urlsplit
+from app_config import auris_page_kind
 import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, Optional
@@ -620,15 +620,7 @@ async def _screen_seems_like_heartland_home(page: Page) -> bool:
     if _screen_seems_like_mfa(txt) or await _screen_seems_like_selection(page):
         return False
 
-    parsed = urlsplit(url)
-    path = parsed.path.lower()
-    if parsed.hostname == "app.auris.io":
-        if not path.startswith("/payroll/"):
-            return False
-        path = path[len("/payroll"):]
-    elif parsed.hostname != "www.heartlandpayroll.com":
-        return False
-    return path.startswith(("/clients/general/summary", "/dashboard", "/reports/", "/payroll/", "/hr/"))
+    return auris_page_kind(url) == "client_home"
 
 
 def _screen_seems_like_mfa(body_text: str) -> bool:
