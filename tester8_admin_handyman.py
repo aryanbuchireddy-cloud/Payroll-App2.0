@@ -346,6 +346,8 @@ def _friendly_error(err: str | None) -> str:
         return "SalonData login failed — incorrect password. Update your SalonData password and try again."
     if "heartland" in low and ("invalid" in low or "incorrect" in low) and "password" in low:
         return "Heartland login failed — incorrect password. Update your Heartland password and try again."
+    if "heartland mfa code was rejected" in low:
+        return "Heartland MFA code was rejected. Start a fresh run and enter a new 6-digit code from your authenticator app."
     if "mfa" in low and ("code" in low or "otp" in low):
         return "Waiting for Heartland MFA. Enter the code below and click Submit MFA."
     if "employee" in low and "report" in low:
