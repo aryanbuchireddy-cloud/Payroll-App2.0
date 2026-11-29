@@ -11,6 +11,7 @@ import uuid
 from dotenv import load_dotenv
 from typing import Optional, Tuple, List, Dict, Any
 from multi_tenant_profiles import get_heartland_pick
+from urllib.parse import urlsplit
 from pymongo import MongoClient
 from bson import ObjectId
 import gridfs
@@ -1158,7 +1159,14 @@ def load_clean_biweekly_table_for_user(csv_path: str, username: str) -> pd.DataF
 
 # ---------- Heartland login + MFA ----------
 def _heartland_client_page_kind(url: str) -> str:
-    low = (url or "").lower()
+    parsed = urlsplit(url or "")
+    low = parsed.path.lower()
+    if parsed.hostname == "app.auris.io":
+        if not low.startswith("/payroll/"):
+            return "unknown"
+        low = low[len("/payroll"):]
+    elif parsed.hostname != "www.heartlandpayroll.com":
+        return "unknown"
     if "/account/multiaccountselection" in low:
         return "multi_account"
     if "/dashboard/dashboardpartial/multiclient" in low:
@@ -1615,7 +1623,7 @@ async def _maybe_select_multi_client(page: Page, username: str) -> None:
 # ---------- Heartland "Employee id" custom report → Excel ----------
 async def _open_employee_id_report_modal(page: Page, portal_username: str):
     await page.goto(
-        "https://www.heartlandpayroll.com/Reports/CustomReports/CustomReportWriter",
+        "https://app.auris.io/payroll/Reports/CustomReports/CustomReportWriter",
         wait_until="domcontentloaded",
     )
 
@@ -2794,7 +2802,7 @@ async def upload_to_heartland(page: Page, file_path: str, hl_user: str, hl_pass:
 
     await _heartland_login(page, hl_user, hl_pass, username, flow="payroll", run_id=run_id)
 
-    await page.goto("https://www.heartlandpayroll.com/Payroll/PayrollTimeCardImport/NewTimeCardImport", wait_until="domcontentloaded")
+    await page.goto("https://app.auris.io/payroll/Payroll/PayrollTimeCardImport/NewTimeCardImport", wait_until="domcontentloaded")
     try:
         await page.wait_for_load_state("networkidle", timeout=15000)
     except Exception:
