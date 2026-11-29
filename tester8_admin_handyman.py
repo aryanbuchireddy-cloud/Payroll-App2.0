@@ -1335,6 +1335,22 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+# ── Release notes ────────────────────────────────────────────────────────────
+with st.expander("📣 What's new — Auris Payroll update", expanded=False):
+    st.caption("Latest update")
+    st.markdown(
+        """
+- **Auris Payroll integration:** Updated to the new Auris Payroll website for direct navigation.
+- **Improved payroll error handling:** Clearer messages when verification fails, so you know what to do next.
+- **Improved MFA entry:** Verification codes replace existing input instead of being appended.
+- **Updated account and client navigation:** Improved detection of account selection, client selection and authenticated payroll pages.
+- **Updated report and import links:** Employee ID reports and time card imports now use the new Auris URLs.
+
+Your payroll workflow and calculations remain unchanged.
+        """
+    )
+
+
 # ── Extra session state flags ─────────────────────────────────────────────────
 # mfa_active:      True only while payroll is actively running (enables MFA section)
 # mfa_submitted:   True after Submit MFA clicked; stays True until payroll ends
