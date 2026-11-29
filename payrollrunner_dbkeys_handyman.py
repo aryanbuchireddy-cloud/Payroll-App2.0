@@ -1302,8 +1302,7 @@ async def _heartland_login(page: Page, hl_user: str, hl_pass: str, username: str
         pass
     # ────────────────────────────────────────────────────────────────────────
 
-    await mfa_input.click()
-    await mfa_input.type(mfa_code, delay=100)
+    await mfa_input.fill(mfa_code)
 
     try:
         await page.check('input[type="checkbox"]', timeout=3000)
@@ -1357,6 +1356,8 @@ async def _heartland_login(page: Page, hl_user: str, hl_pass: str, username: str
         rejection_phrases = [
             "invalid verification code",
             "incorrect verification code",
+            "verification code is incorrect",
+            "verification code is invalid",
             "verification code expired",
             "verification code has expired",
             "invalid code",
@@ -1430,7 +1431,7 @@ async def _heartland_login(page: Page, hl_user: str, hl_pass: str, username: str
             print(f"Heartland MFA rejected page body={last_mfa_body[:1200]}")
             if post_mfa_responses:
                 print(f"Heartland MFA rejection recent responses={post_mfa_responses[-8:]}")
-            msg = "Heartland rejected that code. Request a fresh 6-digit code and submit it again."
+            msg = "Heartland MFA code was rejected. Start a fresh run and enter a new 6-digit code from your authenticator app."
             try:
                 if flow == "readiness":
                     _set_flow_mfa_state(username, flow=flow, run_id=run_id, substate="awaiting_mfa", error=msg)
