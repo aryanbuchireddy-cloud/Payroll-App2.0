@@ -1294,7 +1294,8 @@ async def _heartland_login(page: Page, hl_user: str, hl_pass: str, username: str
         pass
     # ────────────────────────────────────────────────────────────────────────
 
-    await mfa_input.fill(mfa_code)
+    await mfa_input.click()
+    await mfa_input.type(mfa_code, delay=100)
 
     post_mfa_responses = []
 
