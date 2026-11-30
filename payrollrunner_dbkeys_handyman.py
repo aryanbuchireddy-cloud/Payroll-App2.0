@@ -1319,7 +1319,7 @@ async def _heartland_login(page: Page, hl_user: str, hl_pass: str, username: str
     except Exception:
         pass
 
-    await page.get_by_role("button", name=re.compile(r"^Verify$", re.I)).click(timeout=10000)
+    await page.keyboard.press("Enter")
     print("✅ Submitted Heartland MFA code; waiting for post-MFA redirect...")
 
     async def _current_body_text() -> str:
