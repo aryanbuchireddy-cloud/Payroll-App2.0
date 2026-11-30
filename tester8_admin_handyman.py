@@ -1346,7 +1346,6 @@ with st.expander("📣 What's new — Auris Payroll update", expanded=False):
 - **Updated account and client navigation:** Improved detection of account selection, client selection and authenticated payroll pages.
 - **Updated report and import links:** Employee ID reports and time card imports now use the new Auris URLs.
 
-Your payroll workflow and calculations remain unchanged.
         """
     )
 
