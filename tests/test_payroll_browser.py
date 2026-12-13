@@ -30,10 +30,7 @@ def test_unknown_mode_fails_closed(monkeypatch):
         payroll_browser._mode()
 
 
-def test_runner_wires_both_paths_and_stops_before_import():
+def test_runner_wires_both_paths():
     source = (Path(__file__).resolve().parents[1] / "payrollrunner_dbkeys_handyman.py").read_text()
     assert "async with payroll_browser(system_browser=True) as browser:" in source
     assert "async with payroll_browser() as browser:" in source
-    upload = source.split("async def upload_to_heartland(", 1)[1].split("# ---------- Readiness check", 1)[0]
-    assert upload.index("AUTHENTICATION VERIFIED") < upload.index("await page.set_input_files")
-    assert "raise RuntimeError(\"AUTHENTICATION VERIFIED" in upload

@@ -2792,9 +2792,6 @@ async def upload_to_heartland(page: Page, file_path: str, hl_user: str, hl_pass:
 
     await _heartland_login(page, hl_user, hl_pass, username, flow="payroll", run_id=run_id)
 
-    # Diagnostic branch: never upload or import real payroll.
-    raise RuntimeError("AUTHENTICATION VERIFIED: diagnostic branch stopped before payroll import; nothing was uploaded.")
-
     await page.goto("https://www.heartlandpayroll.com/Payroll/PayrollTimeCardImport/NewTimeCardImport", wait_until="domcontentloaded")
     try:
         await page.wait_for_load_state("networkidle", timeout=15000)

@@ -22,15 +22,12 @@ Never use this branch to circumvent a vendor security restriction.
   PAYROLL_XVFB_AUTHORIZED = "1"
   ```
   The default mode is headless; the graphical mode is deliberately opt-in.
-- Exercise the existing login and human MFA prompt. An explicit
-  "AUTHENTICATION VERIFIED" message after the payroll login means the login
-  returned successfully; the branch deliberately stops before upload/import.
-  The current UI may show this as a failed run because it is not a completed
-  payroll. Check the app log for the exact message. No payroll was submitted.
-- Do not merge this diagnostic branch as-is. The stop guard is intentionally
-  unconditional. Complete acceptance testing and review before production.
+- Exercise the existing login and human MFA prompt using an authorized test
+  tenant. The original payroll workflow is preserved, including file import.
+  A Git branch is not a sandbox: production credentials can modify real payroll
+  records. Do not use production credentials for acceptance testing.
+- Complete acceptance testing and review before merging into main.
 
 ## Offline tests
 
-`pytest -q tests/test_payroll_browser.py` exercises configuration and the
-no-import guard without requesting MFA or contacting external systems.
+`pytest -q tests/test_payroll_browser.py` exercises configuration and browser integration without requesting MFA or contacting external systems.
