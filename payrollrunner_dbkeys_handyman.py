@@ -15,6 +15,7 @@ from pymongo import MongoClient
 from bson import ObjectId
 import gridfs
 from playwright.async_api import async_playwright, Page
+from payroll_browser import payroll_browser
 from payroll_backend_bridge import (
     get_runner_parser_profile,
     handle_heartland_selection_for_user,
@@ -1918,9 +1919,7 @@ def refresh_employee_keys_from_heartland(username: str, run_id: str | None = Non
             asyncio.set_event_loop_policy(asyncio.WindowsProactorEventLoopPolicy())
 
         async def _inner():
-            async with async_playwright() as p:
-                _sys_chromium = __import__('shutil').which('chromium') or __import__('shutil').which('chromium-browser')
-                browser = await p.chromium.launch(headless=True, slow_mo=50, **({'executable_path': _sys_chromium} if _sys_chromium else {}))
+            async with payroll_browser(system_browser=True) as browser:
                 context = await browser.new_context(accept_downloads=True)
                 page = await context.new_page()
                 excel_path = await _download_employee_excel_from_heartland(page, hl_user, hl_pass, username, run_id=run_id)
@@ -2793,6 +2792,9 @@ async def upload_to_heartland(page: Page, file_path: str, hl_user: str, hl_pass:
 
     await _heartland_login(page, hl_user, hl_pass, username, flow="payroll", run_id=run_id)
 
+    # Diagnostic branch: never upload or import real payroll.
+    raise RuntimeError("AUTHENTICATION VERIFIED: diagnostic branch stopped before payroll import; nothing was uploaded.")
+
     await page.goto("https://www.heartlandpayroll.com/Payroll/PayrollTimeCardImport/NewTimeCardImport", wait_until="domcontentloaded")
     try:
         await page.wait_for_load_state("networkidle", timeout=15000)
@@ -2935,8 +2937,7 @@ def check_payroll_ready_for_user(username: str, dry_run: bool = False, period_en
 
 # ---------- Orchestration for Streamlit ----------
 async def _full_agentic_flow_inner(sd_user, sd_pass, hl_user, hl_pass, username, period_end_date=None, csv_path_prefetched=None, run_id: str | None = None) -> dict:
-    async with async_playwright() as p:
-        browser = await p.chromium.launch(headless=True, slow_mo=50)
+    async with payroll_browser() as browser:
         context = await browser.new_context(accept_downloads=True)
         page = await context.new_page()
         run_ctx = make_user_run_context(username)
