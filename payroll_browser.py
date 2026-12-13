@@ -17,7 +17,7 @@ from playwright.async_api import async_playwright
 
 
 def _mode():
-    mode = os.getenv("PAYROLL_BROWSER_MODE", "headless").strip().lower()
+    mode = os.getenv("PAYROLL_BROWSER_MODE", "xvfb").strip().lower()
     if mode not in {"headless", "xvfb"}:
         raise RuntimeError("Unsupported PAYROLL_BROWSER_MODE")
     if mode == "xvfb" and os.getenv("PAYROLL_XVFB_AUTHORIZED", "") != "1":

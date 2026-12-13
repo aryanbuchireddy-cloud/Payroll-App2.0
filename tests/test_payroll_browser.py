@@ -5,8 +5,21 @@ import pytest
 import payroll_browser
 
 
-def test_default_is_headless(monkeypatch):
+def test_default_is_xvfb_when_authorized(monkeypatch):
     monkeypatch.delenv("PAYROLL_BROWSER_MODE", raising=False)
+    monkeypatch.setenv("PAYROLL_XVFB_AUTHORIZED", "1")
+    assert payroll_browser._mode() == "xvfb"
+
+
+def test_default_fails_without_authorization(monkeypatch):
+    monkeypatch.delenv("PAYROLL_BROWSER_MODE", raising=False)
+    monkeypatch.delenv("PAYROLL_XVFB_AUTHORIZED", raising=False)
+    with pytest.raises(RuntimeError, match="authorization"):
+        payroll_browser._mode()
+
+
+def test_explicit_headless_mode(monkeypatch):
+    monkeypatch.setenv("PAYROLL_BROWSER_MODE", "headless")
     monkeypatch.delenv("PAYROLL_XVFB_AUTHORIZED", raising=False)
     assert payroll_browser._mode() == "headless"
 
