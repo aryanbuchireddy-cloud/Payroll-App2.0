@@ -1,9 +1,8 @@
-"""Explicitly authorized graphical browser support for Linux test deployments.
+"""Graphical browser support for authorized Linux deployments.
 
 No browser fingerprint modifications; normal authentication and MFA remain in
 the existing runner. No automatic fallback on authentication failure.
 """
-import asyncio
 import os
 import secrets
 import select
@@ -14,15 +13,6 @@ import tempfile
 from contextlib import asynccontextmanager, contextmanager, suppress
 
 from playwright.async_api import async_playwright
-
-
-def _mode():
-    mode = os.getenv("PAYROLL_BROWSER_MODE", "xvfb").strip().lower()
-    if mode not in {"headless", "xvfb"}:
-        raise RuntimeError("Unsupported PAYROLL_BROWSER_MODE")
-    if mode == "xvfb" and os.getenv("PAYROLL_XVFB_AUTHORIZED", "") != "1":
-        raise RuntimeError("Xvfb requires vendor authorization for this deployment.")
-    return mode
 
 
 @contextmanager
@@ -78,29 +68,18 @@ def _virtual_display():
 
 @asynccontextmanager
 async def payroll_browser(*, system_browser=False):
-    mode = _mode()
     async with async_playwright() as p:
-        if mode == "headless":
-            binary = (shutil.which("chromium") or shutil.which("chromium-browser")) if system_browser else None
-            kwargs = {"executable_path": binary} if binary else {}
-            browser = await p.chromium.launch(headless=True, slow_mo=50, **kwargs)
+        binary = shutil.which("chromium") or shutil.which("chromium-browser")
+        if not binary:
+            raise RuntimeError("System Chromium is not installed.")
+        # Start and stop a private display for each browser, rather than
+        # modifying process-wide DISPLAY in the shared Streamlit server.
+        with _virtual_display() as env:
+            browser = await p.chromium.launch(
+                executable_path=binary, headless=False, slow_mo=50, env=env,
+            )
             try:
                 yield browser
             finally:
                 with suppress(Exception):
                     await browser.close()
-        else:
-            binary = shutil.which("chromium") or shutil.which("chromium-browser")
-            if not binary:
-                raise RuntimeError("System Chromium is not installed.")
-            # Start and stop a private display for each browser, rather than
-            # modifying process-wide DISPLAY in the shared Streamlit server.
-            with _virtual_display() as env:
-                browser = await p.chromium.launch(
-                    executable_path=binary, headless=False, slow_mo=50, env=env,
-                )
-                try:
-                    yield browser
-                finally:
-                    with suppress(Exception):
-                        await browser.close()

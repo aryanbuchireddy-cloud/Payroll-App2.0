@@ -1,34 +1,15 @@
-# Xvfb cloud diagnostic — isolated branch
+# Xvfb browser integration
 
-This branch contains the real Payroll-App2.0 application, with a configurable
-Linux graphical browser launcher for the employee-key refresh and payroll
-runner. The existing login and manual MFA flow is unchanged. SalonData-only
-readiness remains headless.
+The payroll runner and employee-key refresh use system Chromium with a private
+Xvfb display on Linux. SalonData-only readiness remains headless.
+No additional Streamlit secrets or browser-mode settings are required.
+The existing login, manual MFA, and payroll import workflow is unchanged.
 
-Only use graphical cloud automation if Auris authorizes the configuration.
-Never use this branch to circumvent a vendor security restriction.
+Use only in deployments authorized by the service provider. Keep credentials
+and session data out of Git. A test branch is not an isolated payroll tenant.
 
-## Deploy safely
+## Verification
 
-- Deploy a separate **private** Streamlit app from this branch using
-  `tester8_admin_handyman.py`. Keep the production app on main.
-- Use an isolated test database, authorized test tenant, and unique non-default
-  admin credentials. Existing workflow can write readiness/status/key records.
-- No credentials or session data in Git.
-- After obtaining vendor authorization, configure these root-level secrets
-  (or environment variables):
-  ```toml
-  PAYROLL_BROWSER_MODE = "xvfb"
-  PAYROLL_XVFB_AUTHORIZED = "1"
-  ```
-  The default mode is Xvfb on this branch. Vendor authorization is still required;
-  an explicit headless setting overrides the default.
-- Exercise the existing login and human MFA prompt using an authorized test
-  tenant. The original payroll workflow is preserved, including file import.
-  A Git branch is not a sandbox: production credentials can modify real payroll
-  records. Do not use production credentials for acceptance testing.
-- Complete acceptance testing and review before merging into main.
-
-## Offline tests
-
-`pytest -q tests/test_payroll_browser.py` exercises configuration and browser integration without requesting MFA or contacting external systems.
+Run `pytest -q tests/test_payroll_browser.py` for offline browser wiring tests.
+The tests mock browser startup and do not contact external services.
+Verify production deployment separately after review.
