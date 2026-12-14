@@ -26,7 +26,6 @@ from payroll_backend_bridge import (
 from gridfs_pdf_storage import store_and_log_pdf
 
 from crypto_utils import decrypt_str
-from vision_handyman_agent import BrowserHandymanAgent
 
 
 from app_config import (
@@ -132,21 +131,6 @@ def _get_keys_collection():
             pass
         _keys_index_ready = True
     return col
-
-_handyman_agent_cache = None
-
-def _get_handyman_agent():
-    global _handyman_agent_cache
-    if _handyman_agent_cache is False:
-        return None
-    if _handyman_agent_cache is None:
-        try:
-            _handyman_agent_cache = BrowserHandymanAgent()
-        except Exception as e:
-            print(f"⚠️ Handyman agent unavailable: {e}")
-            _handyman_agent_cache = False
-    return None if _handyman_agent_cache is False else _handyman_agent_cache
-
 
 
 def _flow_run_filter(username: str, flow: str, run_id: str | None) -> dict:
@@ -650,8 +634,6 @@ async def download_salondata_csv(
     await page.fill('input[placeholder="password"]', sd_pass)
     await page.click('button:has-text("Log In")')
 
-    handyman = _get_handyman_agent()
-
     try:
         await page.click('#reportChooser', timeout=12000)
     except Exception as login_click_error:
@@ -664,42 +646,10 @@ async def download_salondata_csv(
             or await _selector_visible(page, 'input[placeholder="password"]', timeout_ms=500)
         ):
             raise RuntimeError("SALONDATA_LOGIN_BAD_PASSWORD")
-        if handyman:
-            ok = await handyman.smart_click(
-                page,
-                task="On SalonData, open the report chooser dropdown or picker.",
-                selector='#reportChooser',
-            )
-            if not ok:
-                raise RuntimeError("SALONDATA_LOGIN_BAD_PASSWORD") from login_click_error
-        else:
-            raise RuntimeError("SALONDATA_LOGIN_BAD_PASSWORD") from login_click_error
+        raise RuntimeError("SalonData report chooser did not open after login.") from login_click_error
 
-    try:
-        await page.locator('#reportCategoryList').get_by_text('Accounting & Payroll').click()
-    except Exception:
-        if handyman:
-            ok = await handyman.smart_click(
-                page,
-                task="In SalonData, click the Accounting & Payroll report category.",
-            )
-            if not ok:
-                raise
-        else:
-            raise
-
-    try:
-        await page.locator('#reportList').get_by_text('Payroll Detail - Biweekly').click()
-    except Exception:
-        if handyman:
-            ok = await handyman.smart_click(
-                page,
-                task="In SalonData, click the report named Payroll Detail - Biweekly.",
-            )
-            if not ok:
-                raise
-        else:
-            raise
+    await page.locator('#reportCategoryList').get_by_text('Accounting & Payroll').click()
+    await page.locator('#reportList').get_by_text('Payroll Detail - Biweekly').click()
 
     end_date_input = page.locator('input').nth(1)
     await end_date_input.wait_for(state="visible", timeout=30000)
@@ -752,42 +702,11 @@ async def download_salondata_csv(
     except Exception:
         pass
 
-    try:
-        await page.click('text=Run Report')
-    except Exception:
-        if handyman:
-            ok = await handyman.smart_click(
-                page,
-                task="In SalonData, click the Run Report button.",
-            )
-            if not ok:
-                raise
-        else:
-            raise
-
-    try:
-        await page.wait_for_selector('text=Download CSV', timeout=20000)
-    except Exception:
-        if handyman:
-            await handyman.wait_until_ready(
-                page,
-                task="Wait until the Download CSV button appears on the SalonData report page.",
-                timeout_sec=25.0,
-            )
+    await page.click('text=Run Report')
+    await page.wait_for_selector('text=Download CSV', timeout=45000)
 
     async with page.expect_download() as download_info:
-        clicked = False
-        try:
-            await page.click("text=Download CSV")
-            clicked = True
-        except Exception:
-            if handyman:
-                clicked = await handyman.smart_click(
-                    page,
-                    task="Click the Download CSV button for the SalonData payroll report.",
-                )
-        if not clicked:
-            raise RuntimeError("Could not click Download CSV in SalonData.")
+        await page.click("text=Download CSV")
     download = await download_info.value
 
     if run_ctx is not None:
@@ -1475,7 +1394,6 @@ async def _heartland_login(page: Page, hl_user: str, hl_pass: str, username: str
     tenant_result = await handle_heartland_selection_for_user(
         page,
         username,
-        handyman=_get_handyman_agent(),
     )
     
     if not tenant_result.get("ok"):
@@ -1623,7 +1541,6 @@ async def _open_employee_id_report_modal(page: Page, portal_username: str):
     cfg = get_heartland_pick(uname, "employeeid")
     match_text = (cfg.get("match") or "").strip() or "Employee id"
     pick_index = int(cfg.get("index", 0) or 0)
-    handyman = _get_handyman_agent()
 
     # --- MAIN BRANCH LOGIC FIRST ---
     print("⏳ Waiting for Custom Reports table to load…")
@@ -1686,17 +1603,6 @@ async def _open_employee_id_report_modal(page: Page, portal_username: str):
                 return
         except Exception:
             pass
-
-    # --- GEMINI ONLY IF MAIN LOGIC FAILED ---
-    if handyman:
-        print("🛠️ Main branch logic failed; trying Gemini fallback…")
-        ok = await handyman.smart_click(
-            page,
-            task=f"On Heartland Custom Reports, click the view or eye icon for the report named {match_text}.",
-            max_steps=4,
-        )
-        if ok:
-            return
 
     raise RuntimeError("No view (eye) icons found for Heartland reports list.")
 
@@ -2729,8 +2635,6 @@ def format_csv_for_heartland_for_user(csv_path: str, username: str) -> Optional[
 async def upload_to_heartland(page: Page, file_path: str, hl_user: str, hl_pass: str, username: str, *, run_id: str | None = None) -> None:
     import re
 
-    handyman = _get_handyman_agent()
-
     async def select_dropdown(label_text: str, option_text: str = None, option_index: int = 0):
         field = page.locator("mat-form-field").filter(has_text=re.compile(label_text, re.I)).first
         await field.wait_for(state="visible", timeout=60000)
@@ -2751,15 +2655,6 @@ async def upload_to_heartland(page: Page, file_path: str, hl_user: str, hl_pass:
             except Exception as e:
                 last_err = e
 
-        if not opened and handyman:
-            opened = await handyman.smart_click(
-                page,
-                task=f"Open the dropdown labeled {label_text} on the Heartland Time Card Import page.",
-                max_steps=8,
-            )
-            if opened:
-                await page.wait_for_timeout(1200)
-
         if not opened:
             raise RuntimeError(f"Could not open dropdown for '{label_text}'. URL={page.url}. Last error={last_err}")
 
@@ -2772,23 +2667,10 @@ async def upload_to_heartland(page: Page, file_path: str, hl_user: str, hl_pass:
         else:
             option = page.locator(".cdk-overlay-pane mat-option:not([aria-disabled='true']), .cdk-overlay-pane .mat-mdc-option[aria-disabled='false'], [role='option']").nth(option_index)
 
-        try:
-            await option.wait_for(state="visible", timeout=20000)
-            await option.scroll_into_view_if_needed()
-            await option.click(force=True)
-            await page.wait_for_timeout(800)
-            return
-        except Exception:
-            if handyman and option_text:
-                ok = await handyman.smart_click(
-                    page,
-                    task=f"Choose the option {option_text} from the currently open dropdown on Heartland.",
-                    max_steps=8,
-                )
-                if ok:
-                    await page.wait_for_timeout(800)
-                    return
-            raise
+        await option.wait_for(state="visible", timeout=20000)
+        await option.scroll_into_view_if_needed()
+        await option.click(force=True)
+        await page.wait_for_timeout(800)
 
     await _heartland_login(page, hl_user, hl_pass, username, flow="payroll", run_id=run_id)
 
@@ -2822,28 +2704,12 @@ async def upload_to_heartland(page: Page, file_path: str, hl_user: str, hl_pass:
         await page.set_input_files('input[type="file"]', file_path)
         await page.wait_for_timeout(2500)
         print("📝 Submitting form with Validate...")
-        try:
-            await page.get_by_role("button", name=re.compile(r"^Validate$", re.I)).click()
-        except Exception:
-            if handyman:
-                ok = await handyman.smart_click(page, task="Click the Validate button on the Heartland Time Card Import page.")
-                if not ok:
-                    raise
-            else:
-                raise
+        await page.get_by_role("button", name=re.compile(r"^Validate$", re.I)).click()
         print("⏳ Waiting for Import button...")
         import_btn = page.get_by_role("button", name=re.compile(r"^Import$", re.I)).first
-        try:
-            await import_btn.wait_for(state="visible", timeout=60000)
-            print("🚀 Clicking Import...")
-            await import_btn.click()
-        except Exception:
-            if handyman:
-                ok = await handyman.smart_click(page, task="Click the Import button on the Heartland Time Card Import page.")
-                if not ok:
-                    raise
-            else:
-                raise
+        await import_btn.wait_for(state="visible", timeout=60000)
+        print("🚀 Clicking Import...")
+        await import_btn.click()
         print("⏳ Waiting for confirmation of successful import...")
         success_msg = page.get_by_text("File Successfully Imported!", exact=False).first
         await success_msg.wait_for(state="visible", timeout=60000)
