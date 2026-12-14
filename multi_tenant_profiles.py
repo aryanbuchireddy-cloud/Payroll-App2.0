@@ -520,12 +520,11 @@ async def _click_multiaccount_select_button(page: Page, pick: Dict[str, Any]) ->
     return False
 
 
-async def _smart_pick_with_optional_handyman(
+async def _select_configured_text_match(
     page: Page,
     *,
     pick: Dict[str, Any],
     task_name: str,
-    handyman=None,
 ) -> bool:
     match = str((pick or {}).get("match") or "").strip()
     index = int((pick or {}).get("index") or 0)
@@ -537,18 +536,6 @@ async def _smart_pick_with_optional_handyman(
     clicked = await _click_nth_text_match(page, match, index)
     if clicked:
         return True
-
-    if handyman is not None:
-        try:
-            clicked = await handyman.smart_click(
-                page,
-                task=f"On Heartland, select {task_name}: text similar to '{match}', option index {index}.",
-                max_steps=8,
-            )
-            if clicked:
-                return True
-        except Exception:
-            pass
 
     if required:
         raise RuntimeError(f"Could not select required Heartland {task_name}: match='{match}', index={index}")
@@ -653,7 +640,6 @@ async def handle_heartland_post_login_selection_flow(
     *,
     users_col=None,
     profile: Optional[TenantProfile] = None,
-    handyman=None,
 ) -> Dict[str, Any]:
     """
     Handles Heartland post-login screens:
@@ -712,11 +698,10 @@ async def handle_heartland_post_login_selection_flow(
             if profile_pick["match"].lower() in body_low or "profile" in body_low or "partner" in body_low:
                 ok = await _click_multiaccount_select_button(page, profile_pick)
                 if not ok:
-                    ok = await _smart_pick_with_optional_handyman(
+                    ok = await _select_configured_text_match(
                         page,
                         pick=profile_pick,
                         task_name="profile / account type",
-                        handyman=handyman,
                     )
                     if ok:
                         await page.wait_for_timeout(tenant.wait_after_click_ms)
@@ -733,11 +718,10 @@ async def handle_heartland_post_login_selection_flow(
             if client_pick["match"].lower() in body_low or "client" in body_low or "company" in body_low:
                 ok = await _click_multiclient_change_button(page, client_pick)
                 if not ok:
-                    ok = await _smart_pick_with_optional_handyman(
+                    ok = await _select_configured_text_match(
                         page,
                         pick=client_pick,
                         task_name="client / company",
-                        handyman=handyman,
                     )
                     if ok:
                         await page.wait_for_timeout(tenant.wait_after_click_ms)
@@ -768,23 +752,6 @@ async def handle_heartland_post_login_selection_flow(
 
         if did_something:
             continue
-
-        if handyman is not None and still_selection:
-            try:
-                ok = await handyman.smart_click(
-                    page,
-                    task=(
-                        "On Heartland, complete the visible profile/client selection screen. "
-                        "Select the relevant profile/client based on the tenant profile, then continue."
-                    ),
-                    max_steps=6,
-                )
-                if ok:
-                    await log_event("handyman_selection_attempt", "clicked on selection screen")
-                    await page.wait_for_timeout(tenant.wait_after_click_ms)
-                    continue
-            except Exception:
-                pass
 
         break
 
