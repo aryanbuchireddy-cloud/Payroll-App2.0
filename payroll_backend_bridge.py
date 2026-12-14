@@ -21,7 +21,7 @@ Use:
     csv_path = await save_salondata_download_for_user(download, run_ctx)
 
 After Heartland login/MFA:
-    result = await handle_heartland_selection_for_user(page, username, handyman=_get_handyman_agent())
+    result = await handle_heartland_selection_for_user(page, username)
     if not result["ok"]:
         raise RuntimeError(...)
 """
@@ -59,7 +59,7 @@ async def save_salondata_download_for_user(download, run_ctx: RunContext) -> str
     return await save_download_as(download, run_ctx, "salondata_payroll.csv")
 
 
-async def handle_heartland_selection_for_user(page, username: str, *, handyman=None) -> Dict[str, Any]:
+async def handle_heartland_selection_for_user(page, username: str) -> Dict[str, Any]:
     """
     Handles Heartland profile/client screens using the user's Mongo tenant profile.
     """
@@ -67,5 +67,4 @@ async def handle_heartland_selection_for_user(page, username: str, *, handyman=N
         page,
         username,
         users_col=get_users_collection(),
-        handyman=handyman,
     )
