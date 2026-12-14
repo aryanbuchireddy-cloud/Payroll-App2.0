@@ -10,7 +10,7 @@ flowchart TD
 
     UI --> Auth["Login + Admin UI<br/>users, roles, setup"]
     UI --> Mongo["MongoDB<br/>userInfo, employeeKeysByUser,<br/>loginEvents, PDF metadata"]
-    UI --> Secrets["Streamlit Secrets / Env Vars<br/>Mongo URI, encryption key,<br/>Gemini key"]
+    UI --> Secrets["Streamlit Secrets / Env Vars<br/>Mongo URI, encryption key"]
 
     Auth --> Crypto["crypto_utils.py<br/>encrypt/decrypt saved vendor passwords"]
     Crypto --> Mongo
@@ -30,7 +30,6 @@ flowchart TD
     Runner --> Profiles["Tenant Profiles<br/>multi_tenant_profiles.py<br/>parser + Heartland selections"]
     Profiles --> Mongo
 
-    Runner --> Gemini["Optional Gemini Vision Helper<br/>vision_handyman_agent.py<br/>fallback clicks for flaky pages"]
 
     SalonData --> CSV["SalonData Payroll CSV"]
     Heartland --> EmployeeReport["Heartland Employee ID Report"]
@@ -77,7 +76,6 @@ flowchart TD
 - `crypto_utils.py`: Encrypts and decrypts saved vendor credentials.
 - `mongo_helpers.py`: Shared MongoDB helpers.
 - `gridfs_pdf_storage.py`: Stores generated PDFs in Mongo GridFS.
-- `vision_handyman_agent.py`: Optional Gemini screenshot-based helper for flaky browser steps.
 - `app_config.py`: Shared configuration from Streamlit secrets or environment variables.
 
 ## Data Stores
@@ -91,4 +89,3 @@ flowchart TD
 
 - **SalonData**: source payroll report CSV.
 - **Heartland**: MFA, profile/client selection, Employee ID report, final payroll CSV upload.
-- **Gemini API**: optional visual fallback when page selectors fail.
